@@ -13,9 +13,25 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: unzip EarMic.zip
-      - run: gradle assembleDebug
+      - run: gradle assembleRelease -x lintVitalRelease
         working-directory: EarMic
+      - name: Sign with the permanent key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "The secrets KEYSTORE_BASE64 and KEY_PASSWORD are missing"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > ks.p12
+          ALIAS=$(keytool -list -keystore ks.p12 -storetype PKCS12 -storepass "$KEY_PASSWORD" | grep -i PrivateKeyEntry | head -1 | cut -d, -f1)
+          echo "Key alias: $ALIAS"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 EarMic/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks ks.p12 --ks-pass env:KEY_PASSWORD --ks-key-alias "$ALIAS" --key-pass env:KEY_PASSWORD --out EarMic.apk aligned.apk
+          "$BT/apksigner" verify --print-certs EarMic.apk | grep -i "SHA-256"
+          rm -f ks.p12
       - uses: actions/upload-artifact@v4
         with:
           name: EarMic-apk
-          path: EarMic/app/build/outputs/apk/debug/app-debug.apk
+          path: EarMic.apk

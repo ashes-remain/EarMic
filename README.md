@@ -8,6 +8,11 @@ Free, open source, no ads, no tracking, and no internet permission at all.
 
 [Download the latest APK](../../releases/latest) · [Arabic summary below / ملخص بالعربية](#بالعربية)
 
+<p align="center">
+  <img src="docs/screenshot-main.png" width="300" alt="EarMic main screen: modes, devices to leave out, earphone priority">
+  <img src="docs/screenshot-settings.png" width="300" alt="EarMic settings: dot position, stop delay, vibration">
+</p>
+
 ---
 
 ## Why

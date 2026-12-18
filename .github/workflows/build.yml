@@ -1,5 +1,14 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish a release for this version, for example 2.10 (leave empty to only build)"
+        required: false
+        default: ""
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +44,11 @@ jobs:
         with:
           name: EarMic-apk
           path: EarMic.apk
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          TAG="EarMic_v${VERSION}"
+          gh release create "$TAG" EarMic.apk --repo "${{ github.repository }}" --title "$TAG" --notes-file RELEASE_NOTES.md --target "${{ github.sha }}" --latest
